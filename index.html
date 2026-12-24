@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E3B2C">
+<title>Impostor de Natal</title>
+<style>
+:root{--pinho:#0E3B2C;--pinho2:#174D3B;--linha:#3B7360;--texto:#F4F7F2;--suave:#B9D0C5;--papel:#C4202F;--papel2:#A81826;--fita:#F2C84B;--tinta:#1C2420}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--pinho);color:var(--texto);font:400 17px/1.45 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+h1{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere;outline:none}
+h2{font-size:18px;font-weight:700;margin-bottom:10px}
+p{color:var(--suave);text-wrap:pretty}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:10px 16px;background:var(--pinho2);font-weight:600;touch-action:manipulation}
+button:focus-visible,input:focus-visible,.carta:focus-visible{outline:3px solid var(--fita);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.principal{background:var(--fita);color:var(--tinta);font-weight:800;min-height:58px;font-size:18px;width:100%}
+.secundario{background:none;border:1.5px solid var(--linha);width:100%}
+.base{margin-top:auto;display:grid;gap:10px}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--suave);font-size:15px}
+.topo button{background:none;min-height:44px;padding:6px 0;font-weight:600;color:var(--suave)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;min-height:50px;border-radius:12px;border:1.5px solid var(--linha);background:none;padding:0 14px}
+.add input::placeholder{color:var(--suave);opacity:1}
+.nomes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nomes button{min-height:44px;padding:6px 12px 6px 14px;display:flex;align-items:center;gap:10px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.nomes svg{flex:none;opacity:.75}
+.aviso{min-height:22px;font-size:15px;color:var(--fita);margin-top:8px}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.opcoes button{flex:1 1 auto;border:1.5px solid var(--linha);background:none;font-size:16px}
+.opcoes button[aria-pressed=true]{background:var(--texto);color:var(--tinta);border-color:var(--texto)}
+.nota{font-size:15px;margin-top:8px}
+/* Presente: a tampa sobe enquanto a pessoa segura */
+.carta{position:relative;flex:1;min-height:320px;max-height:460px;border-radius:18px;overflow:hidden;background:var(--texto);color:var(--tinta);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dentro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:22% 20px 24px}
+.dentro strong{font-size:40px;line-height:1.08;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.dentro span{color:#4A574F}
+.tampa{position:absolute;inset:0;background:var(--papel);transition:transform .22s ease-out}
+.tampa:before{content:"";position:absolute;inset:0 calc(50% - 17px);background:var(--fita)}
+.tampa:after{content:"";position:absolute;left:0;right:0;top:38%;height:34px;background:var(--fita)}
+.tampa svg{position:absolute;z-index:1;left:50%;top:38%;width:150px;transform:translate(-50%,-52px)}
+.tampa b{position:absolute;z-index:1;left:16px;right:16px;bottom:22px;text-align:center;background:var(--papel2);border-radius:12px;padding:13px;color:#fff;font-size:17px}
+.aberta .tampa{transform:translateY(-82%)}
+.aberta .tampa b,.aberta .tampa svg{visibility:hidden}
+.tempo{font-size:92px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-align:center;padding:20px 0}
+.acabou{color:var(--fita)}
+.votos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.votos button{min-height:62px;border:1.5px solid var(--linha);background:none;overflow-wrap:anywhere}
+.votos button[aria-pressed=true]{background:var(--papel);border-color:var(--papel);color:#fff}
+.palavra{background:var(--texto);color:var(--tinta);border-radius:18px;padding:22px 20px}
+.palavra span{color:#4A574F}
+.palavra strong{display:block;font-size:34px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}
+.placar{list-style:none;padding:0}
+.placar li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--linha);overflow-wrap:anywhere}
+.placar b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.placar .lider{color:var(--fita);font-weight:800}
+ol.regras{padding-left:22px;display:grid;gap:12px}
+@media (prefers-reduced-motion:reduce){.tampa{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+// Cada par tem duas palavras parecidas: uma vira a secreta, a outra pode virar pista do impostor.
+const TEMAS = {
+  "Natal e ceia": "Rabanada|Pavê;Peru|Chester;Panetone|Chocotone;Presépio|Árvore de Natal;Pisca-pisca|Vela;Amigo oculto|Bingo;Papai Noel|Rei Mago;Rena|Camelo;Trenó|Carruagem;Guirlanda|Coroa de flores;Farofa|Arroz com passas;Salpicão|Maionese;Tender|Lombo;Bacalhau|Salmão;Nozes|Castanhas;Espumante|Vinho;Missa do Galo|Culto de Natal;Cartão de Natal|Carta para o Papai Noel;Papel de presente|Sacola de presente;Meia na lareira|Sapato na janela;Uva-passa|Ameixa seca;Véspera de Natal|Réveillon;Estrela no topo da árvore|Bola de Natal;Gorro|Cachecol;Duende|Boneco de neve;Chaminé|Telhado;Sobras da ceia|Marmita;Foto em família|Vídeo de retrospectiva;Décimo terceiro|Bônus;Especial do Roberto Carlos|Show da Virada;Pudim|Manjar;Simone|Mariah Carey",
+  "Bíblia": "Moisés|Josué;Davi|Salomão;Golias|Sansão;Noé|Jonas;Arca de Noé|Arca da Aliança;Maria|Isabel;José do Egito|Daniel;Pedro|Paulo;Judas|Pilatos;Adão|Abraão;Eva|Sara;Caim|Esaú;Belém|Nazaré;Jerusalém|Jericó;Mar Vermelho|Rio Jordão;Monte Sinai|Monte das Oliveiras;Jardim do Éden|Getsêmani;Maná|Pães e peixes;Dez Mandamentos|Sermão do Monte;Dez Pragas|Dilúvio;Torre de Babel|Muralhas de Jericó;Salmos|Provérbios;Gênesis|Apocalipse;Ester|Rute;Anjo Gabriel|Arcanjo Miguel;Incenso|Mirra;Manjedoura|Estábulo;Filho pródigo|Bom samaritano;Última Ceia|Páscoa;Água em vinho|Andar sobre as águas;Zaqueu|Mateus;Lázaro|Jairo;Funda|Cajado;Fornalha ardente|Cova dos leões",
+  "Dia a dia": "Barbeiro|Cabeleireiro;Dentista|Médico;Advogado|Juiz;Bombeiro|Policial;Garçom|Cozinheiro;Motorista de aplicativo|Taxista;Academia|Parque;Shopping|Feira;Aeroporto|Rodoviária;Hospital|Farmácia;Cinema|Teatro;Praia|Piscina;Padaria|Lanchonete;Elevador|Escada rolante;Geladeira|Ar-condicionado;Micro-ondas|Air fryer;Controle remoto|Celular;Guarda-chuva|Capa de chuva;Travesseiro|Cobertor;Escova de dentes|Pente;Chinelo|Tênis;Mochila|Mala;Capivara|Castor;Gato|Coelho;Tubarão|Golfinho;Papagaio|Tucano;Pernilongo|Mosca;Titanic|Avatar;O Rei Leão|Procurando Nemo;Homem-Aranha|Batman;Shrek|Fiona;Harry Potter|O Senhor dos Anéis;Boleto|Pix;Trânsito|Fila de banco;Futebol|Futsal;Churrasco|Rodízio de pizza;Coxinha|Pastel;Café|Chá;Segunda-feira|Domingo à noite;Reunião|Entrevista de emprego"
+};
+const CHAVE = "impostor-natal-v1";
+const padrao = {jogadores:[], temas:Object.keys(TEMAS), impostores:1, pista:"tema", minutos:3, usadas:[]};
+let S = padrao;
+try { S = Object.assign({}, padrao, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {} };
+
+const FRASES = [
+  "Que bom ter você nesta noite. Feliz Natal!",
+  "A família fica completa com você aqui.",
+  "Seu presente está logo abaixo. Não mostre a ninguém.",
+  "Hoje vale tudo, menos contar a palavra.",
+  "Seu lugar na roda estava guardado.",
+  "Capriche na cara de paisagem.",
+  "Natal bom é com você por perto.",
+  "Respire fundo e não entregue nada no olhar.",
+  "Tem gente de olho em você. Disfarce bem.",
+  "Obrigado por estar com a gente neste Natal."
+];
+const recebidos = new Set(); // quem já ganhou boas-vindas nesta sessão
+let R = null, relogio = null, trava = null, som = null;
+const app = document.getElementById("app");
+
+function sorteio(n){
+  const lim = Math.floor(4294967296 / n) * n, b = new Uint32Array(1);
+  do crypto.getRandomValues(b); while (b[0] >= lim);
+  return b[0] % n;
+}
+function embaralhar(a){
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = sorteio(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function h(tag, props, ...filhos){
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+    else if (k === "class") e.className = props[k];
+    else if (k === "disabled") e.disabled = props[k];
+    else e.setAttribute(k, props[k]);
+  }
+  e.append(...filhos.flat().filter(f => f != null));
+  return e;
+}
+function icone(caminho, caixa, tam, extra){
+  const d = document.createElement("div");
+  d.innerHTML = `<svg viewBox="${caixa}" width="${tam}" aria-hidden="true" fill="none" ${extra || ""}>${caminho}</svg>`;
+  return d.firstChild;
+}
+function tela(...filhos){
+  clearInterval(relogio);
+  app.replaceChildren(...filhos.filter(f => f != null));
+  scrollTo(0, 0);
+  const t = app.querySelector("h1");
+  if (t) { t.tabIndex = -1; t.focus({preventScroll:true}); }
+}
+const titulo = t => h("h1", {}, t);
+const principal = (t, f, off) => h("button", {class:"principal", onclick:f, disabled:!!off}, t);
+const secundario = (t, f) => h("button", {class:"secundario", onclick:f}, t);
+const lista = n => n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " e " + n[n.length - 1];
+const maxImpostores = () => S.jogadores.length >= 6 ? 2 : 1;
+
+function topo(texto){
+  let certeza = false;
+  const b = h("button", {onclick(){
+    if (certeza) return inicio();
+    certeza = true; b.textContent = "Toque de novo para sair";
+    setTimeout(() => { certeza = false; b.textContent = "Sair"; }, 2500);
+  }}, "Sair");
+  return h("div", {class:"topo"}, h("span", {}, texto), b);
+}
+function opcoes(itens, ativo, escolher){
+  return h("div", {class:"opcoes"}, itens.map(([v, t]) =>
+    h("button", {"aria-pressed":String(ativo(v)), onclick(e){
+      escolher(v); salvar();
+      [...e.currentTarget.parentNode.children].forEach((b, i) => b.setAttribute("aria-pressed", String(ativo(itens[i][0]))));
+    }}, t)));
+}
+
+function inicio(){
+  R = null; soltarTela();
+  const campo = h("input", {type:"text", maxlength:"16", placeholder:"Nome do jogador", "aria-label":"Nome do jogador", autocomplete:"off", enterkeyhint:"done"});
+  const aviso = h("p", {class:"aviso", role:"status"});
+  const nomes = h("div", {class:"nomes"});
+  const secImp = h("section");
+  const jogar = principal("Começar rodada", novaRodada);
+
+  function atualizar(){
+    nomes.replaceChildren(...S.jogadores.map(j =>
+      h("button", {"aria-label":"Remover " + j.nome, onclick(){
+        S.jogadores = S.jogadores.filter(x => x !== j); salvar(); aviso.textContent = ""; atualizar();
+      }}, j.nome, icone('<path d="M2 2l8 8M10 2l-8 8"/>', "0 0 12 12", 12, 'stroke="currentColor" stroke-width="2" stroke-linecap="round"'))));
+    const n = S.jogadores.length;
+    if (S.impostores > maxImpostores()) S.impostores = 1;
+    secImp.replaceChildren(...(n >= 6 ? [h("h2", {}, "Impostores"),
+      opcoes([[1, "1 impostor"], [2, "2 impostores"]], v => S.impostores === v, v => S.impostores = v)] : []));
+    secImp.hidden = n < 6;
+    jogar.disabled = n < 3;
+    jogar.textContent = n < 3 ? `Faltam ${3 - n} ${3 - n === 1 ? "jogador" : "jogadores"}`.replace("Faltam 1", "Falta 1") : "Começar rodada";
+  }
+  function adicionar(e){
+    e.preventDefault();
+    const nome = campo.value.trim().replace(/\s+/g, " ").replace(/^./u, c => c.toLocaleUpperCase("pt-BR"));
+    if (!nome) return;
+    if (S.jogadores.some(j => j.nome.toLowerCase() === nome.toLowerCase())) { aviso.textContent = "Esse nome já está na lista."; return; }
+    if (S.jogadores.length >= 16) { aviso.textContent = "O limite é de 16 jogadores."; return; }
+    S.jogadores.push({nome, pontos:0}); salvar();
+    campo.value = ""; aviso.textContent = ""; atualizar(); campo.focus();
+  }
+  tela(
+    h("header", {}, titulo("Impostor de Natal"), h("p", {class:"nota"}, "Todos sabem a palavra secreta, menos o impostor. Descubram quem está fingindo.")),
+    h("section", {}, h("h2", {}, "Quem vai jogar"),
+      h("form", {class:"add", onsubmit:adicionar}, campo, h("button", {type:"submit"}, "Adicionar")), nomes, aviso),
+    secImp,
+    h("section", {}, h("h2", {}, "Temas"),
+      opcoes(Object.keys(TEMAS).map(t => [t, t]), t => S.temas.includes(t), t => {
+        if (!S.temas.includes(t)) S.temas.push(t);
+        else if (S.temas.length > 1) S.temas = S.temas.filter(x => x !== t);
+      })),
+    h("section", {}, h("h2", {}, "O impostor recebe"),
+      opcoes([["nada", "Nada"], ["tema", "O tema"], ["parecida", "Palavra parecida"]], v => S.pista === v, v => S.pista = v),
+      h("p", {class:"nota"}, "Quanto mais ele recebe, mais difícil fica pegá-lo.")),
+    h("section", {}, h("h2", {}, "Tempo de conversa"),
+      opcoes([[2, "2 min"], [3, "3 min"], [5, "5 min"], [0, "Sem tempo"]], v => S.minutos === v, v => S.minutos = v)),
+    h("div", {class:"base"}, jogar,
+      S.jogadores.some(j => j.pontos) ? secundario("Ver placar", placar) : null,
+      secundario("Como se joga", regras))
+  );
+  atualizar();
+}
+
+function regras(){
+  tela(titulo("Como se joga"),
+    h("ol", {class:"regras"}, [
+      "O celular passa de mão em mão. Cada um segura o presente para ver a sua palavra, sem mostrar a ninguém.",
+      "Na sua vez, diga uma palavra só que combine com a secreta. Se for óbvia demais, o impostor descobre. Se for vaga demais, vão desconfiar de você.",
+      "Depois de uma ou duas voltas, todos conversam e apontam ao mesmo tempo para quem acham que é o impostor.",
+      "O impostor foi pego? Ele ainda tem uma chance: se acertar a palavra secreta, vence a rodada."
+    ].map(t => h("li", {}, t))),
+    h("section", {}, h("h2", {}, "Pontos"), h("p", {}, "Se o grupo vence, cada um que não é impostor ganha 1 ponto. Se o impostor vence, ele ganha 2. Com dois impostores, o grupo precisa pegar os dois.")),
+    h("div", {class:"base"}, principal("Entendi", inicio)));
+}
+
+function novaRodada(){
+  segurarTela();
+  let livres = [];
+  const montar = () => S.temas.flatMap(tema => TEMAS[tema].split(";").flatMap(p => {
+    const [a, b] = p.split("|");
+    return S.usadas.includes(a) || S.usadas.includes(b) ? [] : [{tema, palavra:a, parecida:b}, {tema, palavra:b, parecida:a}];
+  }));
+  livres = montar();
+  if (!livres.length) { S.usadas = []; livres = montar(); }
+  const c = livres[sorteio(livres.length)];
+  S.usadas.push(c.palavra); salvar();
+  const nomes = S.jogadores.map(j => j.nome);
+  R = {...c, nomes, impostores:embaralhar(nomes).slice(0, Math.min(S.impostores, maxImpostores())), comeca:nomes[sorteio(nomes.length)], vez:0, sorteFrase:sorteio(FRASES.length)};
+  passar();
+}
+
+function passar(){
+  const nome = R.nomes[R.vez];
+  tela(topo(`${R.vez + 1} de ${R.nomes.length}`),
+    h("div", {style:"margin:auto 0"}, h("p", {}, "Passe o celular para"), titulo(nome)),
+    h("div", {class:"base", style:"margin-top:0"}, principal("Estou com o celular", ver)));
+}
+
+function ver(){
+  const nome = R.nomes[R.vez], imp = R.impostores.includes(nome), ultimo = R.vez === R.nomes.length - 1;
+  const dentro = h("div", {class:"dentro", "aria-live":"polite"});
+  const carta = h("div", {class:"carta", role:"button", tabindex:"0", "aria-label":"Segure para ver a sua palavra"}, dentro,
+    h("div", {class:"tampa"},
+      icone('<path d="M75 52C52 8 8 6 10 34c2 24 40 24 65 18zM75 52c23-44 67-46 65-18-2 24-40 24-65 18z" fill="#F2C84B" stroke="#C4202F" stroke-width="5"/><rect x="60" y="36" width="30" height="32" rx="8" fill="#F2C84B" stroke="#C4202F" stroke-width="5"/>', "0 0 150 75", 150),
+      h("b", {}, "Segure para ver")));
+  const seguir = principal(ultimo ? "Já vi, começar a conversa" : "Já vi, passar adiante", () => {
+    R.vez++; ultimo ? conversa() : passar();
+  }, true);
+  const abrir = () => {
+    const pista = S.pista === "tema" ? "Tema: " + R.tema : S.pista === "parecida" ? "Pista: é parecida com " + R.parecida : "Escute as dicas e disfarce.";
+    dentro.replaceChildren(h("span", {}, imp ? "Você é o" : "A palavra secreta é"), h("strong", {}, imp ? "Impostor" : R.palavra), h("span", {}, imp ? pista : "Tema: " + R.tema));
+    carta.classList.add("aberta"); seguir.disabled = false;
+  };
+  const fechar = () => { carta.classList.remove("aberta"); setTimeout(() => { if (!carta.classList.contains("aberta")) dentro.replaceChildren(); }, 230); };
+  carta.addEventListener("pointerdown", e => { e.preventDefault(); try { carta.setPointerCapture(e.pointerId); } catch (x) {} abrir(); });
+  ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach(t => carta.addEventListener(t, fechar));
+  carta.addEventListener("contextmenu", e => e.preventDefault());
+  carta.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) abrir(); } });
+  carta.addEventListener("keyup", fechar);
+  const nova = !recebidos.has(nome);
+  recebidos.add(nome);
+  tela(topo(`${R.vez + 1} de ${R.nomes.length}`),
+    h("div", {}, titulo((nova ? "Boas-vindas, " : "Sua vez, ") + nome + "!"),
+      h("p", {class:"nota"}, nova ? FRASES[(R.sorteFrase + R.vez) % FRASES.length] : "Tem palavra nova no presente.")),
+    carta, h("div", {class:"base"}, seguir));
+}
+
+function conversa(){
+  const mostrador = h("div", {class:"tempo", role:"timer"});
+  let resta = S.minutos * 60000, fim = 0;
+  const pintar = () => { const s = Math.ceil(resta / 1000); mostrador.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const pausa = secundario("Pausar", () => {
+    if (relogio) { clearInterval(relogio); relogio = null; resta = Math.max(0, fim - Date.now()); pausa.textContent = "Continuar"; }
+    else rodar();
+  });
+  function rodar(){
+    pausa.textContent = "Pausar"; fim = Date.now() + resta;
+    relogio = setInterval(() => {
+      resta = Math.max(0, fim - Date.now()); pintar();
+      if (!resta) { clearInterval(relogio); mostrador.textContent = "Votem!"; mostrador.style.fontSize = "64px"; mostrador.classList.add("acabou"); pausa.remove(); alarme(); }
+    }, 200);
+  }
+  const dois = R.impostores.length > 1;
+  tela(topo(dois ? "2 impostores na roda" : "1 impostor na roda"),
+    h("div", {}, titulo(R.comeca + " começa"), h("p", {class:"nota"}, "Cada um diz uma palavra que combine com a secreta. Sigam a roda pela esquerda.")),
+    S.minutos ? h("div", {style:"margin:auto 0"}, mostrador) : null,
+    h("div", {class:"base"}, principal("Votar agora", votar), S.minutos ? pausa : null));
+  if (S.minutos) { prepararSom(); pintar(); rodar(); }
+}
+
+function votar(){
+  const n = R.impostores.length, esc = [];
+  const ok = principal("Revelar", () => { R.votados = esc.slice(); revelar(); }, true);
+  const botoes = R.nomes.map(nome => h("button", {"aria-pressed":"false", onclick(){
+    const i = esc.indexOf(nome);
+    if (i >= 0) esc.splice(i, 1); else { if (esc.length === n) esc.shift(); esc.push(nome); }
+    botoes.forEach((b, k) => b.setAttribute("aria-pressed", String(esc.includes(R.nomes[k]))));
+    ok.disabled = esc.length !== n;
+  }}, nome));
+  tela(topo("Votação"),
+    h("div", {}, titulo("Quem é o impostor?"), h("p", {class:"nota"}, "No três, todos apontam. " + (n > 1 ? "Marque os dois mais votados." : "Marque o mais votado."))),
+    h("div", {class:"votos"}, botoes),
+    h("div", {class:"base"}, ok, secundario("Empatou, impostor escapa", () => { R.votados = []; revelar(); })));
+}
+
+function revelar(){
+  const pegou = R.impostores.every(i => R.votados.includes(i)), dois = R.impostores.length > 1;
+  if (!pegou) return resultado(false, R.votados.length ? "O grupo errou o voto." : "A votação empatou.");
+  tela(topo("Impostor pego"),
+    h("div", {}, titulo(lista(R.impostores)), h("p", {class:"nota"}, dois ? "Eram os impostores. Eles têm uma última chance: combinem um palpite e digam a palavra secreta em voz alta." : "Era o impostor. Última chance: diga a palavra secreta em voz alta.")),
+    h("div", {class:"base"}, principal("Já deu o palpite, mostrar a palavra", conferir)));
+}
+
+function conferir(){
+  tela(topo("Último palpite"), titulo("O palpite estava certo?"), cartaoPalavra(),
+    h("div", {class:"base"},
+      principal("Errou, o grupo vence", () => resultado(true, "O impostor foi pego e errou a palavra.")),
+      secundario("Acertou, o impostor vence", () => resultado(false, "Foi pego, mas acertou a palavra."))));
+}
+const cartaoPalavra = () => h("div", {class:"palavra"}, h("span", {}, "A palavra era"), h("strong", {}, R.palavra));
+
+function resultado(grupo, motivo){
+  S.jogadores.forEach(j => {
+    const imp = R.impostores.includes(j.nome);
+    if (grupo && !imp) j.pontos += 1;
+    if (!grupo && imp) j.pontos += 2;
+  });
+  salvar();
+  const dois = R.impostores.length > 1;
+  tela(h("div", {}, titulo(grupo ? "O grupo venceu" : dois ? "Os impostores venceram" : "O impostor venceu"),
+      h("p", {class:"nota"}, motivo + " " + (dois ? "Impostores: " : "Impostor: ") + lista(R.impostores) + ".")),
+    cartaoPalavra(), h("section", {}, h("h2", {}, "Placar"), tabela()),
+    h("div", {class:"base"}, principal("Próxima rodada", novaRodada), secundario("Mudar jogadores ou opções", inicio)));
+}
+function tabela(){
+  const o = S.jogadores.slice().sort((a, b) => b.pontos - a.pontos), max = o[0].pontos;
+  return h("ul", {class:"placar"}, o.map(j => h("li", {class:j.pontos === max && max ? "lider" : ""}, h("span", {}, j.nome), h("b", {}, j.pontos + (j.pontos === 1 ? " ponto" : " pontos")))));
+}
+function placar(){
+  let certeza = false;
+  const zerar = secundario("Zerar placar", () => {
+    if (!certeza) { certeza = true; zerar.textContent = "Toque de novo para zerar"; return; }
+    S.jogadores.forEach(j => j.pontos = 0); salvar(); inicio();
+  });
+  tela(titulo("Placar"), tabela(), h("div", {class:"base"}, principal("Voltar", inicio), zerar));
+}
+
+function prepararSom(){ try { som = som || new (window.AudioContext || window.webkitAudioContext)(); som.resume(); } catch (e) {} }
+function alarme(){
+  try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {}
+  if (!som) return;
+  [0, .25, .5].forEach(t => {
+    const o = som.createOscillator(), g = som.createGain(), i = som.currentTime + t;
+    o.frequency.value = 880; g.gain.setValueAtTime(.25, i); g.gain.exponentialRampToValueAtTime(.001, i + .22);
+    o.connect(g).connect(som.destination); o.start(i); o.stop(i + .23);
+  });
+}
+async function segurarTela(){ try { if (!trava && navigator.wakeLock) { trava = await navigator.wakeLock.request("screen"); trava.addEventListener("release", () => trava = null); } } catch (e) {} }
+function soltarTela(){ if (trava) trava.release().catch(() => {}); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && R) segurarTela(); });
+
+inicio();
+</script>
+</body>
+</html>
